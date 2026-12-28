@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TAYGA STAR</title>
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#141414;--mute:#6d6a64;--line:#e4e0d7;--gold:#a8812f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
+[hidden]{display:none!important}
+header{background:var(--ink);color:#fff;text-align:center;padding:40px 16px 32px}
+h1{font-size:clamp(28px,8vw,48px);letter-spacing:.18em;direction:ltr}
+h1 span{color:var(--gold)}
+header p{color:#cfcabf;margin-top:6px}
+main{max-width:1000px;margin:auto;padding:24px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;text-align:right;font:inherit;color:inherit}
+.card img,.noimg{width:100%;aspect-ratio:4/5;object-fit:cover;background:#ece8df;display:block}
+.card div.t{padding:10px}
+.price{color:var(--gold);font-weight:700}
+.empty{text-align:center;padding:60px 16px;color:var(--mute)}
+.empty b{display:block;font-size:22px;color:var(--ink)}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:700;cursor:pointer;background:var(--ink);color:#fff;text-align:center;text-decoration:none;margin-top:12px}
+.wa{background:#1f8f4e}.alt{background:#e9e5dc;color:var(--ink)}
+dialog{border:0;border-radius:14px;padding:18px;width:min(440px,94vw);max-height:92vh;margin:auto;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog img{width:100%;border-radius:10px;max-height:50vh;object-fit:contain;background:#ece8df}
+label{display:block;margin-top:12px;font-weight:600;font-size:14px}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink);margin-top:4px}
+input[type=checkbox]{width:auto}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:24px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0}
+.row button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit}
+footer{text-align:center;color:var(--mute);padding:30px 16px;border-top:1px solid var(--line)}
+footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header><h1>TAYGA <span>★</span> STAR</h1><p>اختر منتجك واطلبه عبر واتساب</p></header>
+<main>
+<section id="admin" hidden>
+ <div class="box">
+  <h2>إدارة المنتجات</h2>
+  <form id="f">
+   <label>اسم المنتج<input id="name" required></label>
+   <label>السعر (دج)<input id="price" type="number" min="0" required></label>
+   <label>الألوان (افصل بينها بفاصلة)<input id="colors" placeholder="أسود، أبيض"></label>
+   <label>المقاسات (افصل بينها بفاصلة)<input id="sizes" placeholder="S، M، L"></label>
+   <label>وصف قصير<input id="desc"></label>
+   <label>صورة المنتج<input id="photo" type="file" accept="image/*"></label>
+   <label><input id="sold" type="checkbox"> نفد من المخزون</label>
+   <button class="btn" id="save">إضافة المنتج</button>
+  </form>
+  <div id="list" style="margin-top:16px"></div>
+ </div>
+ <div class="box">
+  <label>اسم مستخدم إنستغرام (كما يظهر في حسابك، بدون @)<input id="ig" dir="ltr"></label>
+  <button class="btn wa" id="export">تحميل الموقع المحدّث</button>
+  <p style="margin-top:8px;color:var(--mute);font-size:14px">لا يرى الزبائن التغييرات حتى تحمّل الملف وترفعه من جديد إلى الاستضافة.</p>
+ </div>
+</section>
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty" hidden><b>المنتجات قريبًا</b>تابعنا على إنستغرام، أو راسلنا على واتساب.
+ <a class="btn wa" style="max-width:260px;margin:18px auto" href="https://wa.me/213549135652">راسلنا على واتساب</a></div>
+</main>
+<footer>واتساب: <a href="https://wa.me/213549135652" dir="ltr">0549 13 56 52</a><br>إنستغرام: <span id="igf">TAYGA STAR</span></footer>
+<dialog id="d"></dialog>
+<script type="application/json" id="data">{"instagram":"","products":[]}</script>
+<script>
+const source='<!doctype html>\n'+document.documentElement.outerHTML;
+const $=id=>document.getElementById(id);
+const published=JSON.parse($('data').textContent);
+let data=published, editing=null;
+const isAdmin=()=>location.hash==='#admin';
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const split=s=>s.split(/[,،]/).map(x=>x.trim()).filter(Boolean);
+const pic=p=>p.img?el('img',{src:p.img,alt:p.name}):el('div',{className:'noimg'});
+function persist(){try{localStorage.setItem('tayga',JSON.stringify(data))}catch(e){alert('المتصفح لم يحفظ المسودة. حمّل الموقع المحدّث الآن حتى لا تضيع التغييرات.')}}
+function render(){
+  $('admin').hidden=!isAdmin();
+  $('grid').replaceChildren(...data.products.map(p=>{
+    const c=el('button',{className:'card',type:'button'},pic(p),el('div',{className:'t'},el('div',{textContent:p.name}),el('div',{className:'price',textContent:p.price+' دج'+(p.sold?' · نفد':'')})));
+    c.onclick=()=>open_(p);return c}));
+  $('empty').hidden=data.products.length>0||isAdmin();
+  if(data.instagram)$('igf').replaceChildren(el('a',{href:'https://instagram.com/'+encodeURIComponent(data.instagram),textContent:'@'+data.instagram,dir:'ltr'}));
+  $('ig').value=data.instagram;
+  $('list').replaceChildren(...data.products.map((p,i)=>{
+    const ed=el('button',{type:'button',textContent:'تعديل'}),rm=el('button',{type:'button',textContent:'حذف'});
+    ed.onclick=()=>{editing=i;for(const k of ['name','price','desc'])$(k).value=p[k];$('colors').value=p.colors.join('، ');$('sizes').value=p.sizes.join('، ');$('sold').checked=p.sold;$('save').textContent='حفظ التعديل';$('f').scrollIntoView()};
+    rm.onclick=()=>{if(confirm('حذف هذا المنتج؟')){data.products.splice(i,1);reset();persist();render()}};
+    return el('div',{className:'row'},el('span',{textContent:p.name}),el('span',{},ed,' ',rm))}));
+}
+function open_(p){
+  const d=$('d');
+  const sel=(label,list)=>{if(!list.length)return null;const s=el('select',{},...list.map(v=>el('option',{textContent:v})));return{s,node:el('label',{textContent:label},s)}};
+  const color=sel('اللون',p.colors),size=sel('المقاس',p.sizes);
+  const qty=el('input',{type:'number',min:1,value:1}),who=el('input'),where=el('input');
+  const close=el('button',{className:'btn alt',textContent:'إغلاق'});close.onclick=()=>d.close();
+  const order=el('button',{className:'btn wa',textContent:p.sold?'نفد من المخزون':'اطلب عبر واتساب',disabled:p.sold});
+  order.onclick=()=>{
+    const t=['السلام عليكم، أريد طلب:','المنتج: '+p.name,color&&'اللون: '+color.s.value,size&&'المقاس: '+size.s.value,'الكمية: '+(qty.value||1),'السعر للقطعة: '+p.price+' دج','الاسم: '+who.value,'الولاية والعنوان: '+where.value].filter(Boolean).join('\n');
+    window.open('https://wa.me/213549135652?text='+encodeURIComponent(t),'_blank')};
+  d.replaceChildren(...[pic(p),el('h2',{textContent:p.name}),el('div',{className:'price',textContent:p.price+' دج'}),el('p',{textContent:p.desc}),color&&color.node,size&&size.node,el('label',{textContent:'الكمية'},qty),el('label',{textContent:'اسمك'},who),el('label',{textContent:'الولاية والعنوان'},where),order,close].filter(Boolean));
+  d.showModal();
+}
+function reset(){editing=null;$('f').reset();$('save').textContent='إضافة المنتج'}
+const shrink=file=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=el('canvas',{width:i.width*k,height:i.height*k}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.78))};i.onerror=no;i.src=u});
+$('f').onsubmit=async e=>{e.preventDefault();
+  const old=editing===null?{}:data.products[editing],file=$('photo').files[0];
+  let img=old.img||'';
+  if(file){try{img=await shrink(file)}catch(x){alert('تعذر فتح الصورة، جرّب صورة JPG أو PNG.');return}}
+  const p={name:$('name').value,price:$('price').value,colors:split($('colors').value),sizes:split($('sizes').value),desc:$('desc').value,sold:$('sold').checked,img};
+  if(editing===null)data.products.push(p);else data.products[editing]=p;
+  reset();persist();render()};
+$('ig').onchange=()=>{data.instagram=$('ig').value.trim().replace(/^@/,'');persist();render()};
+$('export').onclick=()=>{
+  const json=JSON.stringify(data).replace(/</g,'\\u003c');
+  const html=source.replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+  const a=el('a',{href:URL.createObjectURL(new Blob([html],{type:'text/html'})),download:'index.html'});a.click()};
+function load(){data=structuredClone(published);if(isAdmin()){try{data=JSON.parse(localStorage.getItem('tayga'))||data}catch(e){}}reset();render()}
+addEventListener('hashchange',load);load();
+</script>
+</body>
+</html>
